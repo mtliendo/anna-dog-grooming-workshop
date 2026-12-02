@@ -4,6 +4,7 @@ import { isAuth0Configured } from "@/lib/config";
 import {
   completedLoginUrl,
   isUnmetAuthenticationRequirements,
+  myAccountAudience,
   retryLoginUrl,
 } from "@/lib/auth0-callback-helpers.mjs";
 
@@ -33,10 +34,10 @@ export function getAuth0(): Auth0Client {
       // Mounts /auth/connect for the Connected Accounts (Token Vault) flow.
       enableConnectAccountEndpoint: true,
       authorizationParameters: {
-        audience: `https://${process.env.AUTH0_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/me/`,
+        audience: myAccountAudience(process.env.AUTH0_DOMAIN ?? ""),
         scope: "openid profile email offline_access create:me:connected_accounts",
       },
-      async onCallback(error, ctx) {
+      async onCallback(error, ctx, session) {
         const baseUrl = ctx.appBaseUrl || process.env.APP_BASE_URL || "http://localhost:3000";
         if (error) {
           const retry = isUnmetAuthenticationRequirements(error)
@@ -46,7 +47,12 @@ export function getAuth0(): Auth0Client {
             ? NextResponse.redirect(retry)
             : new NextResponse(error.message, { status: 500 });
         }
-        return NextResponse.redirect(completedLoginUrl(ctx.returnTo, baseUrl));
+        return NextResponse.redirect(
+          completedLoginUrl(ctx.returnTo, baseUrl, {
+            sub: session?.user.sub,
+            secret: process.env.AUTH0_SECRET,
+          }),
+        );
       },
     });
   }

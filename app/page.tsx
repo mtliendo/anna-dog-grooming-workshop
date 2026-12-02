@@ -6,6 +6,10 @@ import { SetupChecklist } from "@/components/setup-checklist";
 import { WelcomeHero } from "@/components/welcome-hero";
 import { getSessionSafe } from "@/lib/auth0";
 import {
+  CALENDAR_ACCOUNT_CHANGED,
+  CALENDAR_CONNECT_STATUS,
+} from "@/lib/auth0-callback-helpers.mjs";
+import {
   getEnvChecklist,
   getMcpResourceUrl,
   isAuth0Configured,
@@ -16,7 +20,11 @@ import { isGoogleCalendarConnected } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const mcp = (
     <McpPanel
       endpoint={getMcpResourceUrl()}
@@ -44,10 +52,11 @@ export default async function HomePage() {
     );
   }
 
-  const [dogs, appointments, calendarConnected] = await Promise.all([
+  const [dogs, appointments, calendarConnected, query] = await Promise.all([
     listDogs(session.user.sub),
     listAppointments(session.user.sub),
     isGoogleCalendarConnected(),
+    searchParams,
   ]);
 
   return (
@@ -64,6 +73,12 @@ export default async function HomePage() {
           isolation story for this hour.
         </p>
       </section>
+      {query[CALENDAR_CONNECT_STATUS] === CALENDAR_ACCOUNT_CHANGED && (
+        <p role="alert" className="card card-pad card-amber">
+          Google Calendar was not connected because you signed in to a different
+          salon account. Sign back in to the original account and try again.
+        </p>
+      )}
       <CalendarCard
         connected={calendarConnected}
         email={session.user.email}

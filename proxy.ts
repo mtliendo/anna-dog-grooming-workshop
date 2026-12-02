@@ -14,15 +14,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const response = await getAuth0().middleware(request);
+  const auth0 = getAuth0();
+  const response = await auth0.middleware(request);
   if (
     request.method === "GET" &&
     request.nextUrl.pathname === "/auth/connect" &&
     response.status === 401 &&
     await response.clone().text() === "Failed to retrieve a connected account access token."
   ) {
-    const retry = retryCalendarConnectUrl(new URL(request.url));
-    if (retry) return NextResponse.redirect(retry);
+    const session = await auth0.getSession(request);
+    const secret = process.env.AUTH0_SECRET;
+    if (session?.user.sub && secret) {
+      const retry = retryCalendarConnectUrl(new URL(request.url), session.user.sub, secret);
+      if (retry) return NextResponse.redirect(retry);
+    }
   }
   return response;
 }
