@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test scripts/check-node.test.mjs scripts/db-postgres.test.mjs",
+    "test": "node --test scripts/check-node.test.mjs scripts/db-postgres.test.mjs lib/auth0-callback.test.mjs",
     "inspector": "node scripts/check-node.mjs inspector && npx -y @modelcontextprotocol/inspector@2.16.0"
   },
   "dependencies": {

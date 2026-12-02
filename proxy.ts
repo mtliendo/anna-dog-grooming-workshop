@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuth0 } from "@/lib/auth0";
+import { retryCalendarConnectUrl } from "@/lib/auth0-callback-helpers.mjs";
 import { isAuth0Configured } from "@/lib/config";
 
 /**
@@ -13,7 +14,22 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  return getAuth0().middleware(request);
+  const auth0 = getAuth0();
+  const response = await auth0.middleware(request);
+  if (
+    request.method === "GET" &&
+    request.nextUrl.pathname === "/auth/connect" &&
+    response.status === 401 &&
+    await response.clone().text() === "Failed to retrieve a connected account access token."
+  ) {
+    const session = await auth0.getSession(request);
+    const secret = process.env.AUTH0_SECRET;
+    if (session?.user.sub && secret) {
+      const retry = retryCalendarConnectUrl(new URL(request.url), session.user.sub, secret);
+      if (retry) return NextResponse.redirect(retry);
+    }
+  }
+  return response;
 }
 
 export const config = {
