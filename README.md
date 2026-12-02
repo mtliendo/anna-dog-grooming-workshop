@@ -2,9 +2,9 @@
 
 # Anna's Dog Grooming — Phase 3
 
-**Secure MCP server for AI agents** · built on Phase 1 + Phase 2.
+Anna already has a salon website where customers register their dogs and book visits. Now she wants those same customers to book from Devin, without a shared key or access to anyone else's appointments. Start with the web app, add its MCP server, test a booking in Inspector, then make one from Devin.
 
-Anna's customers want Grok, Cursor, Claude Desktop, or Claude Code to manage their dogs and book visits **as them**. No shared static API key. The agent is an OAuth 2.1 client that dynamically registers with Auth0, the customer consents, and every tool call is scoped to the `sub` on the verified JWT.
+## 1. Start with the salon web app
 
 ```bash
 git checkout phase-3-mcp
@@ -36,19 +36,18 @@ In Auth0, go to **Authentication → Social → your dedicated Google connection
 
 ---
 
-## What you're building
-
-The signed-in salon with Token Vault connected, plus the **MCP Server Ready** panel — `http://localhost:3000/mcp`, RFC 9728 metadata, `bookings:read` / `bookings:write`, and an 8-second live refresh. Mochi's Puppy Intro Trim below was booked by an AI agent.
-
-![Phase 3 MCP Server Ready panel with dogs and an agent-booked appointment](docs/screenshots/app-05-phase3-mcp-panel.png)
-
-Phase 2 context — the same customer after Google Calendar is linked via Auth0 Token Vault:
+Open [the local salon](http://localhost:3000), sign in as a test customer, add a dog, and book an available future slot. Use that same sign-in in Inspector so you can verify the new booking appears alongside this one. If you configured Token Vault in Phase 2, connect Calendar and check that the reminder keeps the salon's local time.
 
 ![Phase 2 connected Google Calendar reminders](docs/screenshots/app-04-phase2-calendar-connected.png)
 
 ---
 
-## Architecture
+## 2. Add the salon's MCP server
+
+The Phase 3 branch supplies the server code. `app/mcp/route.ts` mounts the Streamable HTTP endpoint and verifies the caller's Auth0 token. `lib/mcp-tools.ts` wraps the salon's data operations with booking scopes and finds rows using the verified customer's `sub`. Now register that resource in Auth0.
+
+<details>
+<summary>How a tool call reaches the salon database</summary>
 
 ```mermaid
 sequenceDiagram
@@ -80,27 +79,13 @@ sequenceDiagram
 
 ---
 
-## Local vs tunnel
+</details>
 
-| Who | `MCP_PUBLIC_URL` | Audience / API Identifier |
-| --- | --- | --- |
-| Self-paced (Cursor, Claude Code, Inspector) | *(omit — defaults to `APP_BASE_URL`)* | `http://localhost:3000/mcp` |
-| Speaker / cloud agent (Grok Bot) | `https://xyz.trycloudflare.com` | `https://xyz.trycloudflare.com/mcp` |
-
-Web login stays on `http://localhost:3000`. Only the MCP resource identifier changes for the tunnel.
-
-```
-MCP_PUBLIC_URL=https://xyz.trycloudflare.com
-AUTH0_MCP_AUDIENCE=https://xyz.trycloudflare.com/mcp
-```
-
----
-
-## Auth0 Dashboard setup (November 2026 UI)
+### Auth0 Dashboard setup
 
 Do this by hand. No CLI, no Management API.
 
-### 1. Enable DCR & CIMD
+#### 1. Enable DCR & CIMD
 
 **Settings → Advanced**
 
@@ -113,9 +98,11 @@ Both toggles **auto-save immediately**. No extra Save click on this page.
 
 ![Settings → Advanced with DCR and CIMD toggled on](docs/screenshots/20-tenant-advanced-dcr-enabled.png)
 
+<!-- Screenshot: docs/screenshots/auth0-dcr.png — DCR and CIMD toggle states. -->
+
 The 2026 MCP spec prefers Client ID Metadata Documents; DCR stays as the workshop-friendly fallback.
 
-### 2. Promote connections to domain level
+#### 2. Promote connections to domain level
 
 Dynamically registered MCP clients cannot use a connection that is only enabled for *Anna's Dog Grooming*. Domain-level is what lets Cursor / Claude / Inspector actually log the customer in. Promote the sign-in connection you'll use for the MCP test.
 
@@ -126,14 +113,16 @@ Toggle **Promote Connection to Domain Level** **ON**, then click **Save** at the
 
 ![Username-Password-Authentication with Promote Connection to Domain Level on](docs/screenshots/21-db-connection-domain-level.png)
 
-### 3. Create the MCP API
+<!-- Screenshot: docs/screenshots/auth0-domain-connection.png — domain-level connection toggle. -->
+
+#### 3. Create the MCP API
 
 **Applications → APIs → + Create API**
 
 | Field | Value |
 | --- | --- |
 | Name | `Anna's Dog Grooming MCP` |
-| Identifier | `http://localhost:3000/mcp` (or `https://<your-tunnel>/mcp` if you set `MCP_PUBLIC_URL`) |
+| Identifier | `http://localhost:3000/mcp` |
 | JSON Web Token Profile | **RFC 9068** |
 | Signing Algorithm | **RS256** |
 
@@ -141,9 +130,11 @@ For local development, create or reuse the API with the exact identifier `http:/
 
 ![Create API modal — RFC 9068 and identifier /mcp](docs/screenshots/22-create-mcp-api-modal.png)
 
-### 4. Add permissions
+<!-- Screenshot: docs/screenshots/auth0-api-create.png — local identifier, RFC 9068, and RS256. -->
 
-On the new API's **Permissions** tab, add:
+#### 4. Add permissions
+
+Go to **Applications → APIs → your local MCP API → Permissions** and add:
 
 | Permission | Description |
 | --- | --- |
@@ -152,9 +143,11 @@ On the new API's **Permissions** tab, add:
 
 ![MCP API Permissions tab with bookings:read and bookings:write](docs/screenshots/23-mcp-api-permissions.png)
 
-### 5. Application Access Policy — the unlock everyone misses
+<!-- Screenshot: docs/screenshots/auth0-api-permissions.png — both booking scopes. -->
 
-Stay on the API and open the **Settings** tab. Scroll to **Application Access Policy** and **Default Permissions for third-party applications**.
+#### 5. Set default user-delegated permissions and leave RBAC off
+
+Go to **Applications → APIs → your local MCP API → Settings**. Scroll to **Application Access Policy** and **Default Permissions for third-party applications**.
 
 1. **Application Access Policy → User-delegated Access** → **All apps allowed**
 2. **Default Permissions for third-party applications → User-delegated Access** → **Authorized - Pick and choose permissions**
@@ -163,9 +156,30 @@ Stay on the API and open the **Settings** tab. Scroll to **Application Access Po
 
 ![Application Access Policy All apps allowed and Authorized pick-and-choose permissions](docs/screenshots/24-mcp-api-application-access-authorized.png)
 
+<!-- Screenshot: docs/screenshots/auth0-api-third-party-access.png — user-delegated access policy and both default third-party scopes. -->
+
 > **This is the key unlock.** Registration can succeed even if the registered client has no permission to use the API. Set the default on the **local** API so a fresh Inspector registration can request both scopes. This is user-delegated access, not a machine-to-machine grant to the salon's Regular Web Application.
 
-> Leave **RBAC Settings → Enable RBAC** off for this API. With RBAC on, Auth0 drops any scope the user has no role for, so the consent screen lists no permissions and the token again arrives without `bookings:*`.
+On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off. With RBAC on, a workshop user without the matching role won't get the booking scopes.
+
+<!-- Screenshot: docs/screenshots/auth0-api-rbac.png — local MCP API's Enable RBAC toggle off. -->
+
+#### 6. Check Google and Token Vault settings if using Calendar
+
+1. **Authentication → Social → your dedicated Google connection → Settings**: select **Authentication and Connected Accounts for Token Vault**. Under **Permissions**, enable **Offline Access** and **Calendar.Events**, and leave the separate **Calendar** box unchecked. Under **Applications → Applications → your salon app → Connections**, enable the dedicated connection for the app.
+2. **Applications → APIs → My Account API**: click **Activate** if it's not already active.
+3. **Applications → Applications → your salon app → Settings → Advanced Settings → Grant Types**: enable **Token Vault**, **Authorization Code**, and **Refresh Token**.
+4. **Applications → Applications → your salon app → API Access → Auth0 My Account API → User-delegated Access**: grant `create:me:connected_accounts`.
+5. **Applications → Applications → your salon app → Settings → Refresh Token**: use expiring, non-rotating refresh tokens. Enable **Multi-Resource Refresh Tokens** and include **Auth0 My Account API** with `create:me:connected_accounts` in its policy. Sign out and back in after saving.
+
+If the salon's Connect button returns 404 before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this app and Connected Accounts.
+
+<!-- Screenshot: docs/screenshots/auth0-google-connected-accounts.png — Google connection mode and Permissions. -->
+<!-- Screenshot: docs/screenshots/auth0-google-app-connection.png — salon app's enabled connection. -->
+<!-- Screenshot: docs/screenshots/auth0-my-account-api.png — My Account API in APIs list. -->
+<!-- Screenshot: docs/screenshots/auth0-token-vault-grant.png — salon app's grant types. -->
+<!-- Screenshot: docs/screenshots/auth0-my-account-api-access.png — delegated Connected Accounts permission. -->
+<!-- Screenshot: docs/screenshots/auth0-mrrt.png — refresh token settings and MRRT policy. -->
 
 ### Free-plan hygiene
 
@@ -173,7 +187,9 @@ Each MCP client that dynamically registers counts as **1 application** toward th
 
 ---
 
-## Four tools, scoped to `sub`
+## 3. Test the local MCP server in Inspector
+
+### The four tools
 
 | Tool | Scope | What it does |
 | --- | --- | --- |
@@ -188,23 +204,18 @@ The **MCP Server Ready** panel on `/` shows the public resource URL, audience, a
 
 ---
 
-## Client snippets
+### Check discovery
 
-### Cursor — `~/.cursor/mcp.json`
+Run both commands while the app is running:
 
-```json
-{
-  "mcpServers": {
-    "anna-dog-grooming": {
-      "url": "http://localhost:3000/mcp"
-    }
-  }
-}
+```bash
+curl -i http://localhost:3000/mcp
+curl -fsS http://localhost:3000/.well-known/oauth-protected-resource
 ```
 
-Cursor discovers Auth0 from `/.well-known/oauth-protected-resource`, registers, and opens the browser.
+The first should return **401 Unauthorized**, with a `WWW-Authenticate` header containing `resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource"`. The second should show `resource` set to `http://localhost:3000/mcp`, your Auth0 issuer in `authorization_servers`, and both booking scopes in `scopes_supported`.
 
-### MCP Inspector
+### Connect and book a visit
 
 ```bash
 npm run inspector   # = npx -y @modelcontextprotocol/inspector@2.16.0
@@ -214,27 +225,57 @@ The workshop pins Inspector **2.16.0**, which needs **Node.js 24.22.1+** (or 22.
 
 In Inspector, choose **Add Servers → Add manually**, enter a server ID (e.g. `anna-local`), select **Streamable HTTP**, and enter `http://localhost:3000/mcp`. Click **Add**, then turn on the connection switch on the new server card. Inspector follows the 401 and resource metadata into Auth0.
 
-### Claude Desktop / Claude Code
+Sign in as the **same customer** you used in the local salon. On demo-showcase, if you use the QA Google account, select **Continue with Google (Workshop QA)**. Accept **List dogs and appointments** and **Add a dog or book a visit** on the Auth0 consent screen.
 
-```json
-{
-  "mcpServers": {
-    "anna-dog-grooming": {
-      "type": "http",
-      "url": "http://localhost:3000/mcp"
-    }
-  }
-}
-```
+![Auth0 consent showing the two booking permissions](docs/screenshots/inspector-auth0-consent.png)
 
-### Hosted MCP server (Vercel)
+In Inspector's **Tools** tab, run `list_dogs` to find your web-app dog and the service menu, then use `add_dog` to add a test dog. Run `book_appointment` with that dog's name, a service from the menu, an available future date (`YYYY-MM-DD`), and a time such as `10:30`. Run `list_appointments` and find the new booking alongside the one you made in the app.
 
-Optional, for connecting a cloud agent (for example Devin under **Customize → MCPs**) without a tunnel. The local workshop steps above don't change.
+![Inspector Tools tab showing all four tools and successful calls](docs/screenshots/inspector-four-tools.png)
+
+Sign back in to the local salon as the same customer and click **Refresh** on the MCP panel or wait for the next refresh. The Inspector booking should appear in the salon's appointment list.
+
+![The Inspector-created appointment in the salon's appointment list](docs/screenshots/inspector-booking-in-salon.png)
+
+If consent shows `server_error: Internal error` or a stale session, sign out of the salon first (`/auth/logout`, then confirm **Yes**). In Inspector open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
+
+## 4. Connect the hosted MCP server to Devin
+
+Devin cannot reach your `localhost`. Use `https://anna-dog-grooming-workshop.vercel.app/mcp` or your own Vercel deployment. The hosted salon uses a different database; start by signing in to the hosted salon as a test customer and registering a dog there.
+
+In Devin:
+
+1. Open **Customize → MCPs**.
+2. For personal use, choose **+ → New MCP**. For organization use, select the organization and choose **Add custom MCP**.
+3. Choose **HTTP** transport for the Streamable HTTP endpoint.
+4. Enter `https://anna-dog-grooming-workshop.vercel.app/mcp`.
+5. Leave authentication **Automatic** if offered, or choose **OAuth**. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
+6. Save, then click **Connect** in **Customize → MCPs**. Sign in as the same hosted customer and approve the two booking permissions.
+7. Use **Test tools** to confirm Devin discovers all four tools. Run `list_dogs` to verify that you're connected as the right customer.
+8. In a Devin session, ask it to find your dog and book a grooming visit on an available future date. Ask it to list your appointments, then check the new booking in the **hosted** salon.
+
+<!-- Screenshot: docs/screenshots/devin-mcp-connected.png — Customize → MCPs with hosted server connected and Test tools visible; redact OAuth credentials, headers, tokens, unrelated MCPs, and account identifiers. -->
+
+The hosted endpoint's Auth0 resource metadata advertises the same two booking scopes. Do not alter the existing hosted API or Inspector client/grant while configuring Devin.
+
+<details>
+<summary>Optional: deploy the workshop yourself</summary>
 
 1. Create a Vercel project from this repo on the `phase-3-mcp` branch, and a Neon Postgres database (Vercel can't keep `./data/anna-grooming.db`).
 2. In Auth0, create a Regular Web Application with callback `https://<your-app>.vercel.app/auth/callback` (plus `https://<your-app>.vercel.app` for Allowed Logout URLs and Web Origins), enable the **Token Vault** grant, grant **Auth0 My Account API** (`create:me:connected_accounts`) under **User-delegated Access**, turn on expiring non-rotating refresh tokens with MRRT including **Auth0 My Account API**, and create an API whose Identifier is `https://<your-app>.vercel.app/mcp`, set up like the local one (same scopes, default third-party permissions, RBAC off).
 3. Set the Vercel env vars: the usual Auth0 values, `APP_BASE_URL=https://<your-app>.vercel.app`, `DATABASE_URL`, and optionally `AUTH0_GOOGLE_CONNECTION` (if your tenant uses a dedicated Google connection name) and `SALON_TIME_ZONE` (e.g. `America/Chicago`). Leave `MCP_PUBLIC_URL` and `AUTH0_MCP_AUDIENCE` unset; they default to `APP_BASE_URL`.
 4. Sign out of the hosted salon first, then add `https://<your-app>.vercel.app/mcp` to your agent and sign in when it asks (see the consent troubleshooting note under **Browser OAuth + consent**).
+</details>
+
+## Optional: other clients
+
+### Cursor
+
+Set `mcpServers.anna-dog-grooming.url` to `http://localhost:3000/mcp` in `~/.cursor/mcp.json`.
+
+### Claude Desktop / Claude Code
+
+Add a server with `type: "http"` and `url: "http://localhost:3000/mcp"` in the MCP client configuration.
 
 ### Cloud agents (Grok Bot)
 
@@ -253,19 +294,7 @@ Create (or update) the Auth0 API Identifier to that same audience. Add `https://
 
 ---
 
-## Test your MCP server
-
-### 1. Optional 401 + RFC 9728 sanity check
-
-Before connecting an agent, prove unauthenticated calls are rejected and that clients get pointed at Auth0:
-
-```bash
-curl -i http://localhost:3000/mcp
-```
-
-Look for `HTTP/1.1 401 Unauthorized` and a `WWW-Authenticate: Bearer` header containing `resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource"`. That 401 is the handshake — MCP clients follow `resource_metadata` into RFC 9728, then DCR / consent. No token, no tools.
-
-### 2. Browser OAuth + consent
+### Browser OAuth + consent
 
 The first time Cursor, Claude, MCP Inspector, or Grok Bot connects, it opens a browser. Sign in as the **same customer** you used at [http://localhost:3000](http://localhost:3000). If you're testing with the Anna QA Google account on demo-showcase, choose **Continue with Google (Workshop QA)**, not the shared Google button. Approve the two booking permissions on the consent screen (**List dogs and appointments** and **Add a dog or book a visit**).
 
@@ -275,7 +304,7 @@ If Auth0 instead says the client is **not authorized to access resource server**
 
 If the consent page shows **`server_error: Internal error`**, the browser still had a salon sign-in when the client started its login. Sign out of the salon (`/auth/logout`, then confirm with **Yes**), clear the client's saved login (MCP Inspector: the **Settings** button on the server card → **OAuth Settings** → **Clear stored OAuth state**), and connect again. Signing out of the salon before you connect avoids it.
 
-### 3. Prompts to try (all four tools)
+### Prompts to try (all four tools)
 
 **Read dogs + service menu** (`list_dogs` · `bookings:read`)
 
@@ -297,7 +326,7 @@ If the consent page shows **`server_error: Internal error`**, the browser still 
 
 > "Check Anna's service menu, add my Golden Retriever Biscuit if he isn't registered yet, and book him a Bath & Brush on [another future date in YYYY-MM-DD format] at 14:00."
 
-### 4. Verify in the salon UI + isolation bonus
+### Verify in the salon UI + isolation bonus
 
 Switch back to [http://localhost:3000](http://localhost:3000). The dashboard auto-refreshes every **8 seconds**, or click **Refresh** on the MCP panel. Maple, Biscuit, and the new visits should already be on that customer's roster.
 
