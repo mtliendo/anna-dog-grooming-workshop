@@ -187,7 +187,9 @@ On the application's **Settings** tab, use expiring, non-rotating refresh tokens
 ## Try it
 
 1. Sign in at [http://localhost:3000](http://localhost:3000).
-2. Click **Connect Google Calendar** — Google asks to **view and edit events on all your calendars** if you haven't granted it yet, then returns you to `/`. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar** in Checkpoint 1, and try again.
+2. Click **Connect Google Calendar**. If you haven't granted access yet, expect Google to ask **“View and edit events on all your calendars.”** Click **Allow** to return to the salon. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar** in Checkpoint 1, and try again.
+
+   ![Google Calendar consent: “View and edit events on all your calendars” with the Allow button](docs/screenshots/google-calendar-events-consent.png)
 3. Book a visit for an available future date at 9:00 (or click **Add Reminder to Calendar** on an existing Phase 1 appointment).
 4. The appointment card grows a **View in Google Calendar ↗** badge from the event's `htmlLink`.
 5. Open the event and verify its start time in the salon's configured time zone.
