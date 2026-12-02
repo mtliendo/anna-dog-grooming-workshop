@@ -4,6 +4,7 @@ import { isAuth0Configured } from "@/lib/config";
 import {
   completedLoginUrl,
   isUnmetAuthenticationRequirements,
+  myAccountAudience,
   retryLoginUrl,
 } from "@/lib/auth0-callback-helpers.mjs";
 
@@ -33,7 +34,7 @@ export function getAuth0(): Auth0Client {
       // Mounts /auth/connect for the Connected Accounts (Token Vault) flow.
       enableConnectAccountEndpoint: true,
       authorizationParameters: {
-        audience: `https://${process.env.AUTH0_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/me/`,
+        audience: myAccountAudience(process.env.AUTH0_DOMAIN ?? ""),
         scope: "openid profile email offline_access create:me:connected_accounts",
       },
       async onCallback(error, ctx, session) {
