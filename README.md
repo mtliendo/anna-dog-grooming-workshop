@@ -266,6 +266,8 @@ In Devin:
 <!-- Screenshot: docs/screenshots/devin-mcp-connected.png — Customize → MCPs with hosted server connected and Test tools visible; redact OAuth credentials, headers, tokens, unrelated MCPs, and account identifiers. -->
 <!-- Screenshot: docs/screenshots/devin-mcp-booking.png — Devin's successful booking and the corresponding appointment in the hosted salon. -->
 
+**Already connected before the hosted grant was fixed?** Devin can't add scopes to a server that's already connected. Remove the server from **Customize → MCPs**, add it again with `bookings:read bookings:write` in **OAuth scopes**, and click **Connect** to approve both booking permissions.
+
 **Hosted Auth0 setup:** The workshop deployment already has both booking scopes enabled for new third-party clients. If you deploy your own, go to **Applications → APIs → your hosted MCP API → Settings**. Set **Application Access Policy → User-delegated Access** to **All apps allowed**, leave **RBAC Settings → Enable RBAC** off, and set **Default Permissions for third-party applications → User-delegated Access** to **Authorized - Pick and choose permissions** with both `bookings:read` and `bookings:write` selected. This is the grant Auth0 calls **Default for third-party clients**. If it has no booking scopes, a newly registered client may see only **Allow offline access**, even when it requests the booking scopes. Inspector can then report **Additional permissions not granted**, and Devin tool calls can fail with **Insufficient scope**. Fix the default on the **hosted** API, not an existing Inspector client or grant.
 
 <details>
