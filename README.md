@@ -4,7 +4,7 @@
 
 **Token Vault + Google Calendar reminders** · built on Phase 1.
 
-Anna wants every grooming appointment to land on the customer's own Google Calendar. The tempting shortcut is a `google_refresh_token` column in SQLite. **Don't.** Auth0 **Token Vault** holds the Google tokens; this app only ever sees a short-lived access token from `auth0.getAccessTokenForConnection({ connection: "google-oauth2" })`.
+Anna wants every grooming appointment to land on the customer's own Google Calendar. The tempting shortcut is a `google_refresh_token` column in SQLite. **Don't.** Auth0 **Token Vault** holds the Google tokens; this app only ever sees a short-lived access token from `auth0.getAccessTokenForConnection`.
 
 ```bash
 git checkout phase-2-calendar
@@ -20,8 +20,13 @@ Needs **Node.js 20.9 or newer** (24 LTS recommended; `nvm use` reads `.nvmrc`). 
 
 If the in-app **Workshop Setup Needed** card is still up, work through it top to bottom:
 
-1. **Environment checklist first.** If any `.env.local` row is marked missing, fill it in (`cp .env.example .env.local` if the file does not exist yet), save, and restart `npm run dev`. The Auth0 URLs below do nothing until these values are real.
+1. **Environment checklist first.** If any `.env.local` row is marked missing, fill it in (`cp .env.example .env.local` if the file does not exist yet). Also set the Calendar values below; they aren't required for sign-in, so the card doesn't check them. Save and restart `npm run dev`.
 2. **Then the Auth0 URLs.** Once every required row is set, paste the callback / logout / CORS values on the application's **URLs** tab (not Settings), press **Enter** so each becomes a **DEV** chip, then **Save**.
+
+| Local Calendar variable | Value in `.env.local` |
+| --- | --- |
+| `AUTH0_GOOGLE_CONNECTION` | The exact Auth0 connection name from Checkpoint 1. On `demo-showcase.us.auth0.com` with the Anna QA application, set `AUTH0_GOOGLE_CONNECTION=anna-workshop-qa-google`. If omitted, the app uses `google-oauth2`; that only works for Calendar if that connection is configured for Connected Accounts. |
+| `SALON_TIME_ZONE` | The salon's IANA time zone, e.g. `SALON_TIME_ZONE=America/Chicago`. If omitted, the app uses the server's time zone. A 9:00 booking is sent to Google as 9:00 in the salon's zone; view the event in that zone to compare. |
 
 ---
 
@@ -130,16 +135,16 @@ Copy the **Client ID** and **Client Secret**.
 
 Do this by hand. No CLI, no Management API.
 
-### Checkpoint 1 — `Authentication → Social → google-oauth2`
+### Checkpoint 1 — Configure a Google social connection for Token Vault
 
-1. Paste your Google **Client ID** and **Client Secret**.
+1. In **Authentication → Social**, create a Google connection with a dedicated name (e.g. `anna-workshop-google`) and enter your Google **Client ID** and **Client Secret**. In a tenant you own, you can configure the existing `google-oauth2` instead. In a shared tenant, leave the shared connection alone. On demo-showcase, reuse `anna-workshop-qa-google` for the Anna QA application; it is already configured.
 2. Select the **second** radio card: **"Authentication and Connected Accounts for Token Vault"** — so Google still works for Phase 1 sign-in *and* for `/auth/connect`.
 3. If Auth0 prompts **"Offline Access Required"**, click **Enable & Continue**.
 4. Under **Permissions**, verify **Offline Access** is checked.
-5. Scroll to **Calendar**, check **Calendar** and/or **Calendar.Events**.
-6. Click **Save Changes**. The yellow *"This connection is using Auth0 development keys"* banner disappears.
+5. Under **Calendar**, check **Calendar.Events** only. Leave the separate **Calendar** permission unchecked: it grants access to manage whole calendars, not just events.
+6. Click **Save Changes**, then enable this connection for your Regular Web Application on the application's **Connections** tab. Set `AUTH0_GOOGLE_CONNECTION` to this connection's name in `.env.local` and restart the app.
 
-![google-oauth2 configured for Authentication and Connected Accounts for Token Vault](docs/screenshots/16-google-social-configured-token-vault.png)
+![Google connection configured for Authentication and Connected Accounts for Token Vault](docs/screenshots/16-google-social-configured-token-vault.png)
 
 ### Checkpoint 2 — Activate the My Account API
 
@@ -163,20 +168,17 @@ Check **Token Vault**, then click **Save Changes**. Keep **Authorization Code** 
 
 Still on **Anna's Dog Grooming**, click the **API Access** tab.
 
-Find **Auth0 My Account API (SYSTEM)**. Under **User-delegated Access**, grant the three Connected Accounts permissions:
-
-- `create:me:connected_accounts`
-- `read:me:connected_accounts`
-- `delete:me:connected_accounts`
-
-The row should read **3 / 8 permissions granted**.
+Find **Auth0 My Account API (SYSTEM)**. Under **User-delegated Access**, grant `create:me:connected_accounts`. The app does not need the read or delete permissions shown in the screenshot.
 
 ![API Access — Auth0 My Account API with 3 connected_accounts permissions](docs/screenshots/19-app-my-account-api-access.png)
+
+On the application's **Settings** tab, use expiring, non-rotating refresh tokens and enable **Multi-Resource Refresh Tokens**. Add **Auth0 My Account API** to its policy with `create:me:connected_accounts` and save.
 
 ### Pro tips
 
 - **Free plan** includes up to **2 Token Vault connections**. Google counts as one. Don't enable every social provider "just in case."
 - This app's Connect button already requests `offline_access` and `https://www.googleapis.com/auth/calendar.events`.
+- If `/auth/connect` returns `connect account flow failed with status 404` before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this application and Connected Accounts in Checkpoint 1.
 - If Connect fails with a consent or refresh-token error, you are almost always still on Auth0's Google developer keys (Checkpoint 1).
 - MFA set to **Always** blocks Token Vault exchanges. Use **Never** for the workshop, or customize MFA with an Action.
 
@@ -185,9 +187,13 @@ The row should read **3 / 8 permissions granted**.
 ## Try it
 
 1. Sign in at [http://localhost:3000](http://localhost:3000).
-2. Click **Connect Google Calendar** — you should hit Google's consent screen, then land back on `/`.
-3. Book a visit (or click **Add Reminder to Calendar** on an existing Phase 1 appointment).
+   If an older session still cannot retrieve a connected-account access token, sign out and sign back in before retrying.
+2. Click **Connect Google Calendar**. If you haven't granted access yet, expect Google to ask **“View and edit events on all your calendars.”** Click **Allow** to return to the salon. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar** in Checkpoint 1, and try again.
+
+   ![Google Calendar consent: “View and edit events on all your calendars” with the Allow button](docs/screenshots/google-calendar-events-consent.png)
+3. Book a visit for an available future date at 9:00 (or click **Add Reminder to Calendar** on an existing Phase 1 appointment).
 4. The appointment card grows a **View in Google Calendar ↗** badge from the event's `htmlLink`.
+5. Open the event and verify its start time in the salon's configured time zone.
 
 If Google isn't connected yet, booking still succeeds. The reminder button explains what the tenant still needs.
 
@@ -201,7 +207,8 @@ If Google isn't connected yet, booking still succeeds. The reminder button expla
 export const auth0 = new Auth0Client({
   enableConnectAccountEndpoint: true, // mounts /auth/connect
   authorizationParameters: {
-    scope: "openid profile email offline_access",
+    audience: `https://${process.env.AUTH0_DOMAIN}/me/`,
+    scope: "openid profile email offline_access create:me:connected_accounts",
   },
 });
 ```
@@ -209,14 +216,14 @@ export const auth0 = new Auth0Client({
 The Connect button hits:
 
 ```
-/auth/connect?connection=google-oauth2&returnTo=/&scopes=openid&scopes=profile&scopes=email&scopes=offline_access&scopes=https://www.googleapis.com/auth/calendar.events
+/auth/connect?connection=<YOUR_GOOGLE_CONNECTION_NAME>&returnTo=/&scopes=openid&scopes=profile&scopes=email&scopes=offline_access&scopes=https://www.googleapis.com/auth/calendar.events
 ```
 
 ### `lib/google-calendar.ts`
 
 ```ts
 const { token } = await auth0.getAccessTokenForConnection({
-  connection: "google-oauth2",
+  connection: GOOGLE_CONNECTION,
 });
 
 await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
