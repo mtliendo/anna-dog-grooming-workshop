@@ -141,7 +141,7 @@ Do this by hand. No CLI, no Management API.
 2. Select the **second** radio card: **"Authentication and Connected Accounts for Token Vault"** — so Google still works for Phase 1 sign-in *and* for `/auth/connect`.
 3. If Auth0 prompts **"Offline Access Required"**, click **Enable & Continue**.
 4. Under **Permissions**, verify **Offline Access** is checked.
-5. Scroll to **Calendar**, check **Calendar** and/or **Calendar.Events**.
+5. Under **Calendar**, check **Calendar.Events** only. Leave the separate **Calendar** permission unchecked: it grants access to manage whole calendars, not just events.
 6. Click **Save Changes**, then enable this connection for your Regular Web Application on the application's **Connections** tab. Set `AUTH0_GOOGLE_CONNECTION` to this connection's name in `.env.local` and restart the app.
 
 ![Google connection configured for Authentication and Connected Accounts for Token Vault](docs/screenshots/16-google-social-configured-token-vault.png)
@@ -187,7 +187,7 @@ On the application's **Settings** tab, use expiring, non-rotating refresh tokens
 ## Try it
 
 1. Sign in at [http://localhost:3000](http://localhost:3000).
-2. Click **Connect Google Calendar** — Google asks for consent if you haven't granted it yet, then returns you to `/`.
+2. Click **Connect Google Calendar** — Google asks to **view and edit events on all your calendars** if you haven't granted it yet, then returns you to `/`. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar** in Checkpoint 1, and try again.
 3. Book a visit for an available future date at 9:00 (or click **Add Reminder to Calendar** on an existing Phase 1 appointment).
 4. The appointment card grows a **View in Google Calendar ↗** badge from the event's `htmlLink`.
 5. Open the event and verify its start time in the salon's configured time zone.
