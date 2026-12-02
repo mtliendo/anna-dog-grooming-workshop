@@ -98,9 +98,7 @@ Toggle **ON**:
 
 Both toggles **auto-save immediately**. No extra Save click on this page.
 
-![Settings → Advanced with DCR and CIMD toggled on](docs/screenshots/20-tenant-advanced-dcr-enabled.png)
-
-<!-- Screenshot: docs/screenshots/auth0-dcr.png — DCR and CIMD toggle states. -->
+![Auth0 Advanced settings with DCR and CIMD toggled on](docs/screenshots/auth0-dcr.png)
 
 The 2026 MCP spec prefers Client ID Metadata Documents; DCR stays as the workshop-friendly fallback.
 
@@ -130,9 +128,7 @@ Toggle **Promote Connection to Domain Level** **ON**, then click **Save** at the
 
 For local development, create or reuse the API with the exact identifier `http://localhost:3000/mcp`. Do this even when `MCP_PUBLIC_URL` and `AUTH0_MCP_AUDIENCE` are unset: the app defaults to this local audience but cannot register it in Auth0. An existing hosted API (including `https://anna-dog-grooming-workshop.vercel.app/mcp`) is a separate resource and does not authorize localhost. If Auth0 reports `access_denied: Service not found: http://localhost:3000/mcp` after discovery, check this field in the same tenant as `AUTH0_DOMAIN`.
 
-![Create API modal — RFC 9068 and identifier /mcp](docs/screenshots/22-create-mcp-api-modal.png)
-
-<!-- Screenshot: docs/screenshots/auth0-api-create.png — local identifier, RFC 9068, and RS256. -->
+![Saved local MCP API access-token settings: RFC 9068 and RS256](docs/screenshots/auth0-api-create.png)
 
 #### 4. Add permissions
 
@@ -143,9 +139,7 @@ Go to **Applications → APIs → your local MCP API → Permissions** and add:
 | `bookings:read` | List dogs and appointments |
 | `bookings:write` | Add a dog or book a visit |
 
-![MCP API Permissions tab with bookings:read and bookings:write](docs/screenshots/23-mcp-api-permissions.png)
-
-<!-- Screenshot: docs/screenshots/auth0-api-permissions.png — both booking scopes. -->
+![Local MCP API Permissions tab with bookings:read and bookings:write](docs/screenshots/auth0-api-permissions.png)
 
 #### 5. Set default user-delegated permissions and leave RBAC off
 
@@ -156,32 +150,43 @@ Go to **Applications → APIs → your local MCP API → Settings**. Scroll to *
 3. Select both **`bookings:read`** and **`bookings:write`**
 4. Click **Save**
 
-![Application Access Policy All apps allowed and Authorized pick-and-choose permissions](docs/screenshots/24-mcp-api-application-access-authorized.png)
-
-<!-- Screenshot: docs/screenshots/auth0-api-third-party-access.png — user-delegated access policy and both default third-party scopes. -->
+![Local MCP API: All apps allowed and Authorized - Pick and choose permissions for user-delegated access](docs/screenshots/auth0-api-third-party-access.png)
 
 > **This is the key unlock.** Registration can succeed even if the registered client has no permission to use the API. Set the default on the **local** API so a fresh Inspector registration can request both scopes. This is user-delegated access, not a machine-to-machine grant to the salon's Regular Web Application.
 
 On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off. With RBAC on, a workshop user without the matching role won't get the booking scopes.
 
-<!-- Screenshot: docs/screenshots/auth0-api-rbac.png — local MCP API's Enable RBAC toggle off. -->
+![Local MCP API Settings with Enable RBAC off](docs/screenshots/auth0-api-rbac.png)
 
 #### 6. Check Google and Token Vault settings if using Calendar
 
 1. **Authentication → Social → your dedicated Google connection → Settings**: select **Authentication and Connected Accounts for Token Vault**. Under **Permissions**, enable **Offline Access** and **Calendar.Events**, and leave the separate **Calendar** box unchecked. Under **Applications → Applications → your salon app → Connections**, enable the dedicated connection for the app.
+
+   ![Dedicated Google connection with Authentication and Connected Accounts for Token Vault selected and Offline Access checked](docs/screenshots/auth0-google-connected-accounts.png)
+
+   <!-- Screenshot: docs/screenshots/auth0-google-calendar-permissions.png — Calendar.Events on and Calendar off. -->
+
+   ![Salon's Connections tab with anna-workshop-qa-google enabled](docs/screenshots/auth0-google-app-connection.png)
+
 2. **Applications → APIs → My Account API**: click **Activate** if it's not already active.
+
+   ![Auth0 My Account API listed as an active system API](docs/screenshots/auth0-my-account-api.png)
+
 3. **Applications → Applications → your salon app → Settings → Advanced Settings → Grant Types**: enable **Token Vault**, **Authorization Code**, and **Refresh Token**.
+
+   ![Grant Types showing Authorization Code, Refresh Token, and Token Vault checked](docs/screenshots/auth0-token-vault-grant.png)
+
 4. **Applications → Applications → your salon app → API Access → Auth0 My Account API → User-delegated Access**: grant `create:me:connected_accounts`.
+
+   ![Salon's API Access tab showing one delegated permission granted for Auth0 My Account API](docs/screenshots/auth0-my-account-api-access.png)
+
 5. **Applications → Applications → your salon app → Settings → Refresh Token**: use expiring, non-rotating refresh tokens. Enable **Multi-Resource Refresh Tokens** and include **Auth0 My Account API** with `create:me:connected_accounts` in its policy. Sign out and back in after saving.
 
-If the salon's Connect button returns 404 before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this app and Connected Accounts.
+   ![Idle and maximum refresh token lifetime settings enabled](docs/screenshots/auth0-mrrt.png)
 
-<!-- Screenshot: docs/screenshots/auth0-google-connected-accounts.png — Google connection mode and Permissions. -->
-<!-- Screenshot: docs/screenshots/auth0-google-app-connection.png — salon app's enabled connection. -->
-<!-- Screenshot: docs/screenshots/auth0-my-account-api.png — My Account API in APIs list. -->
-<!-- Screenshot: docs/screenshots/auth0-token-vault-grant.png — salon app's grant types. -->
-<!-- Screenshot: docs/screenshots/auth0-my-account-api-access.png — delegated Connected Accounts permission. -->
-<!-- Screenshot: docs/screenshots/auth0-mrrt.png — refresh token settings and MRRT policy. -->
+   <!-- Screenshot: docs/screenshots/auth0-mrrt-policy.png — Multi-Resource Refresh Tokens enabled and My Account API in its policy. -->
+
+If the salon's Connect button returns 404 before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this app and Connected Accounts.
 
 ### Free-plan hygiene
 
