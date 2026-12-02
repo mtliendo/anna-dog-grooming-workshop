@@ -111,9 +111,7 @@ Dynamically registered MCP clients cannot use a connection that is only enabled 
 
 Toggle **Promote Connection to Domain Level** **ON**, then click **Save** at the bottom.
 
-![Username-Password-Authentication with Promote Connection to Domain Level on](docs/screenshots/21-db-connection-domain-level.png)
-
-<!-- Screenshot: docs/screenshots/auth0-domain-connection.png — domain-level connection toggle. -->
+![Username-Password-Authentication with Promote Connection to Domain Level on](docs/screenshots/auth0-domain-connection.png)
 
 #### 3. Create the MCP API
 
@@ -164,7 +162,7 @@ On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off
 
    ![Dedicated Google connection with Authentication and Connected Accounts for Token Vault selected and Offline Access checked](docs/screenshots/auth0-google-connected-accounts.png)
 
-   <!-- Screenshot: docs/screenshots/auth0-google-calendar-permissions.png — Calendar.Events on and Calendar off. -->
+   ![Google connection Permissions: Offline Access and Calendar.Events checked, full Calendar unchecked](docs/screenshots/auth0-google-calendar-events.png)
 
    ![Salon's Connections tab with anna-workshop-qa-google enabled](docs/screenshots/auth0-google-app-connection.png)
 
@@ -182,7 +180,7 @@ On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off
 
 5. **Applications → Applications → your salon app → Settings → Refresh Token**: use expiring, non-rotating refresh tokens. Enable **Multi-Resource Refresh Tokens** and include **Auth0 My Account API** with `create:me:connected_accounts` in its policy. Sign out and back in after saving.
 
-   ![Idle and maximum refresh token lifetime settings enabled](docs/screenshots/auth0-mrrt.png)
+   ![Refresh Token Rotation off with Multi-Resource Refresh Token configuration available](docs/screenshots/auth0-mrrt.png)
 
    <!-- Screenshot: docs/screenshots/auth0-mrrt-policy.png — Multi-Resource Refresh Tokens enabled and My Account API in its policy. -->
 
