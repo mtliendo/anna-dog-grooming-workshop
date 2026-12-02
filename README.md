@@ -266,20 +266,28 @@ Devin cannot reach your `localhost`. Use `https://anna-dog-grooming-workshop.ver
 In Devin:
 
 1. Open **Customize → MCPs**.
-2. For personal use, choose **+ → New MCP**. For organization use, select the organization and choose **Add custom MCP**. Give the server a name and slug (for example, `Anna's Dog Grooming` and `anna-dog-grooming`).
-3. Choose **HTTP** transport for the Streamable HTTP endpoint.
-4. Enter `https://anna-dog-grooming-workshop.vercel.app/mcp`.
-5. Select the plain **OAuth** installation and leave the **Scope** and **Resource** fields blank. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
-6. Save, then click **Connect** on the server in **Customize → MCPs** in your browser. At Auth0 Universal Login, use the same account and sign-in method you used in the hosted salon. Approve **List dogs and appointments** and **Add a dog or book a visit**. Bookings belong to the signed-in customer; another account won't see yours.
-7. Use **Test tools** to confirm Devin discovers all four tools. Run `list_dogs` to verify that it returns your dog and the salon's service menu.
+2. Choose **+ → New MCP** for a personal install. Enter a **Server name**, such as `Anna's Dog Grooming`. Devin fills in the slug automatically.
+3. Set **Transport type** to **HTTP** for the Streamable HTTP endpoint.
+4. Set **Server URL** to `https://anna-dog-grooming-workshop.vercel.app/mcp`.
+5. Set **Authentication** to **OAuth**. Under **OAuth credentials**, leave **OAuth client ID** and **OAuth scope** blank.
+
+   ![Devin's New MCP form with an automatic slug, HTTP, and OAuth with both credential fields blank](docs/screenshots/devin-mcp-oauth-scopes.png)
+
+6. Click **Add** to open Auth0 OAuth immediately. Use the same account and sign-in method you used in the hosted salon. On the consent screen, check for **View your registered dogs, salon services, and grooming appointments**, **Register a dog and book grooming appointments on your behalf**, and **Allow offline access**, then click **Accept**. Bookings belong to the signed-in customer; another account won't see yours.
+
+   ![Auth0 consent for Devin showing the two booking permissions and Allow offline access](docs/screenshots/devin-mcp-auth0-consent.png)
+
+7. Back in **Customize → MCPs**, open the connected server and check that **Tools & permissions** lists **Add a dog**, **Book an appointment**, **List appointments**, and **List dogs**. In a Devin session, ask it to run `list_dogs` and verify that it returns your dog and the salon's service menu.
+
+   ![Devin's connected MCP server with all four tools listed under Tools & permissions](docs/screenshots/devin-mcp-connected.png)
+
 8. Ask Devin: “List Anna's grooming services, then book my dog for a Bath & Brush at 10:30 on an available future date.” Check that the new appointment appears in the **hosted** salon dashboard under the same account.
 
-<!-- Screenshot: docs/screenshots/devin-mcp-oauth-scopes.png — server name/slug, hosted HTTP URL, plain OAuth, Scope and Resource blank. -->
-<!-- Screenshot: docs/screenshots/devin-mcp-auth0-consent.png — browser-side Auth0 consent showing both booking permissions. -->
-<!-- Screenshot: docs/screenshots/devin-mcp-connected.png — Customize → MCPs with hosted server connected and Test tools visible; redact OAuth credentials, headers, tokens, unrelated MCPs, and account identifiers. -->
-<!-- Screenshot: docs/screenshots/devin-mcp-booking.png — Devin's successful booking and the corresponding appointment in the hosted salon. -->
+   ![Devin's four tool calls alongside the matching dog and appointment in the hosted salon](docs/screenshots/devin-mcp-booking.png)
 
-**Already connected before the hosted grant was fixed?** Devin can't change a server's OAuth settings after connecting. Remove the server from **Customize → MCPs** and add it again using the plain OAuth steps above; click **Connect** to approve both booking permissions.
+For organization use, select the organization and choose **Add custom MCP**. Use **Personal access** so learners connect as their own customers. If you choose **Organization access**, use a service account because the connection is shared.
+
+**Already connected before the hosted grant was fixed?** Devin can't add scopes to a server that's already connected. Remove the server from **Customize → MCPs** and add it again using the OAuth steps above to approve both booking permissions.
 
 **Hosted Auth0 setup:** The workshop deployment already has both booking scopes enabled for new third-party clients. If you deploy your own, go to **Applications → APIs → your hosted MCP API → Settings**. Set **Application Access Policy → User-delegated Access** to **All apps allowed**, leave **RBAC Settings → Enable RBAC** off, and set **Default Permissions for third-party applications → User-delegated Access** to **Authorized - Pick and choose permissions** with both `bookings:read` and `bookings:write` selected. This is the grant Auth0 calls **Default for third-party clients**. If it has no booking scopes, a newly registered client may see only **Allow offline access**, even when it requests the booking scopes. Inspector can then report **Additional permissions not granted**, and Devin tool calls can fail with **Insufficient scope**. Fix the default on the **hosted** API, not an existing Inspector client or grant.
 
