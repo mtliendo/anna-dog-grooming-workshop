@@ -5,7 +5,7 @@ import {
   completedLoginUrl,
   isUnmetAuthenticationRequirements,
   retryLoginUrl,
-} from "@/lib/auth0-callback-helpers";
+} from "@/lib/auth0-callback-helpers.mjs";
 
 /**
  * Auth0 v4 client — constructed only after `.env.local` is filled in.

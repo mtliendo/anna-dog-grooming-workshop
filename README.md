@@ -172,7 +172,7 @@ Find **Auth0 My Account API (SYSTEM)**. Under **User-delegated Access**, grant `
 
 ![API Access — Auth0 My Account API with 3 connected_accounts permissions](docs/screenshots/19-app-my-account-api-access.png)
 
-On the application's **Settings** tab, use expiring, non-rotating refresh tokens and enable **Multi-Resource Refresh Tokens**. Add **Auth0 My Account API** to its policy with `create:me:connected_accounts` and save. Sign out and back in if you were already using the app, so the session gets a refresh token with the new policy.
+On the application's **Settings** tab, use expiring, non-rotating refresh tokens and enable **Multi-Resource Refresh Tokens**. Add **Auth0 My Account API** to its policy with `create:me:connected_accounts` and save.
 
 ### Pro tips
 
