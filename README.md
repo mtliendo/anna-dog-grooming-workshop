@@ -186,6 +186,17 @@ On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off
 
    ![Refresh Token Rotation off with Multi-Resource Refresh Token configuration available](docs/screenshots/auth0-mrrt.png)
 
+   The demo tenant's `refresh_token.policies` contains the entry below. Use your own tenant domain in the audience and keep the trailing `/me/`.
+
+   ```json
+   [
+     {
+       "audience": "https://demo-showcase.us.auth0.com/me/",
+       "scope": ["create:me:connected_accounts"]
+     }
+   ]
+   ```
+
 If the salon's Connect button returns 404 before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this app and Connected Accounts.
 
 ### Free-plan hygiene
@@ -230,6 +241,8 @@ npm run inspector   # = npx -y @modelcontextprotocol/inspector@2.16.0
 
 The workshop pins Inspector **2.16.0**, which needs **Node.js 24.22.1+** (or 22.23.4+ / 26.12.1+); unpinned `npx @modelcontextprotocol/inspector` pulls whatever is newest and crashes on older Node. `npm run inspector` checks your Node version first and tells you how to fix it.
 
+Before the first Inspector connection, sign out of the local salon in the browser Inspector will use. Click **Sign out** (or open `/auth/logout`) and confirm **Yes**. Keep the salon dev server running.
+
 In Inspector, choose **Add Servers → Add manually**, enter a server ID (e.g. `anna-local`), select **Streamable HTTP**, and enter `http://localhost:3000/mcp`. Click **Add**, then turn on the connection switch on the new server card. Inspector follows the 401 and resource metadata into Auth0.
 
 Sign in as the **same customer** you used in the local salon. On demo-showcase, if you use the QA Google account, select **Continue with Google (Workshop QA)**. Accept **List dogs and appointments** and **Add a dog or book a visit** on the Auth0 consent screen.
@@ -244,7 +257,7 @@ Sign back in to the local salon as the same customer and click **Refresh** on th
 
 ![The Inspector-created appointment in the salon's appointment list](docs/screenshots/inspector-booking-in-salon.png)
 
-If consent shows `server_error: Internal error` or a stale session, sign out of the salon first (`/auth/logout`, then confirm **Yes**). In Inspector open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
+If consent shows `server_error: Internal error` or a stale session, confirm you're signed out of the salon (`/auth/logout`, then **Yes**). In Inspector, open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
 
 ## 4. Connect it to Devin
 
