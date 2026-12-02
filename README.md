@@ -210,7 +210,7 @@ npm run inspector   # = npx -y @modelcontextprotocol/inspector@2.16.0
 
 The workshop pins Inspector **2.16.0**, which needs **Node.js 24.22.1+** (or 22.23.4+ / 26.12.1+); unpinned `npx @modelcontextprotocol/inspector` pulls whatever is newest and crashes on older Node. `npm run inspector` checks your Node version first and tells you how to fix it.
 
-Connect to `http://localhost:3000/mcp` with transport **Streamable HTTP**. The inspector will follow the 401 + resource metadata into Auth0.
+In Inspector, choose **Add Servers → Add manually**, enter a server ID (e.g. `anna-local`), select **Streamable HTTP**, and enter `http://localhost:3000/mcp`. Click **Add**, then turn on the connection switch on the new server card. Inspector follows the 401 and resource metadata into Auth0.
 
 ### Claude Desktop / Claude Code
 
@@ -261,11 +261,11 @@ Before connecting an agent, prove unauthenticated calls are rejected and that cl
 curl -i http://localhost:3000/mcp
 ```
 
-Look for `HTTP/1.1 401 Unauthorized` and `WWW-Authenticate: Bearer resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource"`. That 401 is the handshake — MCP clients follow `resource_metadata` into RFC 9728, then DCR / consent. No token, no tools.
+Look for `HTTP/1.1 401 Unauthorized` and a `WWW-Authenticate: Bearer` header containing `resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource"`. That 401 is the handshake — MCP clients follow `resource_metadata` into RFC 9728, then DCR / consent. No token, no tools.
 
 ### 2. Browser OAuth + consent
 
-The first time Cursor, Claude, MCP Inspector, or Grok Bot connects, it opens a browser. Sign in as the **same customer** you used at [http://localhost:3000](http://localhost:3000), then approve **`bookings:read`** and **`bookings:write`** on **Anna's Dog Grooming MCP**.
+The first time Cursor, Claude, MCP Inspector, or Grok Bot connects, it opens a browser. Sign in as the **same customer** you used at [http://localhost:3000](http://localhost:3000). If you're testing with the Anna QA Google account on demo-showcase, choose **Continue with Google (Workshop QA)**, not the shared Google button. Approve the two booking permissions on the consent screen (**List dogs and appointments** and **Add a dog or book a visit**).
 
 The JWT `sub` is the row key. A different account means an empty book — that's isolation working, not a broken server.
 
