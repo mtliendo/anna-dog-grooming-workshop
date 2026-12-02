@@ -23,6 +23,15 @@ If the in-app **Workshop Setup Needed** card is still up, work through it top to
 
 Screenshots below are from a real workshop tenant. In prose we write **`<YOUR_AUTH0_DOMAIN>`** (for example `your-tenant.us.auth0.com`). The images still show the demo tenant we used while recording — your slug will be different.
 
+### Local Calendar environment
+
+If you're starting here and want Google Calendar reminders, first complete the [Phase 2 Google Cloud and Token Vault setup](https://github.com/mtliendo/anna-dog-grooming-workshop/tree/phase-2-calendar#google-cloud-console-self-paced). Then set these values in `.env.local` and restart `npm run dev`:
+
+| Variable | Value |
+| --- | --- |
+| `AUTH0_GOOGLE_CONNECTION` | The name of the Google social connection enabled for Connected Accounts and for your Regular Web Application. With the Anna QA application on `demo-showcase.us.auth0.com`, use `AUTH0_GOOGLE_CONNECTION=anna-workshop-qa-google`; leave the shared Google connection unchanged. If omitted, the app tries `google-oauth2`. |
+| `SALON_TIME_ZONE` | The salon's IANA time zone, e.g. `SALON_TIME_ZONE=America/Chicago`. If omitted, app reminders use the server's time zone. Compare the booking and the Google event in the same zone: a 9:00 booking should be 9:00 in the salon's zone. |
+
 ---
 
 ## What you're building
@@ -106,14 +115,12 @@ The 2026 MCP spec prefers Client ID Metadata Documents; DCR stays as the worksho
 
 ### 2. Promote connections to domain level
 
-Dynamically registered MCP clients cannot use a connection that is only enabled for *Anna's Dog Grooming*. Domain-level is what lets Cursor / Claude / Inspector actually log the customer in.
+Dynamically registered MCP clients cannot use a connection that is only enabled for *Anna's Dog Grooming*. Domain-level is what lets Cursor / Claude / Inspector actually log the customer in. Promote the sign-in connection you'll use for the MCP test.
 
-Do **both** connections:
+- For email and password, go to **Authentication → Database → Username-Password-Authentication**.
+- For Google sign-in, go to **Authentication → Social** and select the connection your salon uses to sign in with Google. On demo-showcase, the Anna QA application's dedicated Google connection is already domain-level; don't change the shared `google-oauth2`.
 
-1. **Authentication → Database → Username-Password-Authentication**
-2. **Authentication → Social → google-oauth2**
-
-On each page, toggle **Promote Connection to Domain Level** **ON**, then click **Save** at the bottom.
+Toggle **Promote Connection to Domain Level** **ON**, then click **Save** at the bottom.
 
 ![Username-Password-Authentication with Promote Connection to Domain Level on](docs/screenshots/21-db-connection-domain-level.png)
 
@@ -127,6 +134,8 @@ On each page, toggle **Promote Connection to Domain Level** **ON**, then click *
 | Identifier | `http://localhost:3000/mcp` (or `https://<your-tunnel>/mcp` if you set `MCP_PUBLIC_URL`) |
 | JSON Web Token Profile | **RFC 9068** |
 | Signing Algorithm | **RS256** |
+
+For local development, create or reuse the API with the exact identifier `http://localhost:3000/mcp`. Do this even when `MCP_PUBLIC_URL` and `AUTH0_MCP_AUDIENCE` are unset: the app defaults to this local audience but cannot register it in Auth0. An existing hosted API (including `https://anna-dog-grooming-workshop.vercel.app/mcp`) is a separate resource and does not authorize localhost. If Auth0 reports `access_denied: Service not found: http://localhost:3000/mcp` after discovery, check this field in the same tenant as `AUTH0_DOMAIN`.
 
 ![Create API modal — RFC 9068 and identifier /mcp](docs/screenshots/22-create-mcp-api-modal.png)
 
@@ -152,7 +161,7 @@ Stay on the API and open the **Settings** tab. Scroll to **Application Access Po
 
 ![Application Access Policy All apps allowed and Authorized pick-and-choose permissions](docs/screenshots/24-mcp-api-application-access-authorized.png)
 
-> **This is the key unlock.** The default is **Unauthorized**. If you leave it there, MCP clients register fine, the customer logs in, and the token arrives with **zero** bookings scopes. Switching to **Authorized - Pick and choose permissions** and selecting both scopes is what lets DCR MCP clients request `bookings:read` / `bookings:write`.
+> **This is the key unlock.** Registration can succeed even if the registered client has no permission to use the API. Set the default on the **local** API so a fresh Inspector registration can request both scopes. This is user-delegated access, not a machine-to-machine grant to the salon's Regular Web Application.
 
 > Leave **RBAC Settings → Enable RBAC** off for this API. With RBAC on, Auth0 drops any scope the user has no role for, so the consent screen lists no permissions and the token again arrives without `bookings:*`.
 
@@ -260,6 +269,8 @@ The first time Cursor, Claude, MCP Inspector, or Grok Bot connects, it opens a b
 
 The JWT `sub` is the row key. A different account means an empty book — that's isolation working, not a broken server.
 
+If Auth0 instead says the client is **not authorized to access resource server**, confirm the local API's **Default Permissions for third-party applications** include both booking scopes. A per-client grant for the Inspector registration takes precedence over the default, so check that grant too if the registered client has one.
+
 If the consent page shows **`server_error: Internal error`**, the browser still had a salon sign-in when the client started its login. Sign out of the salon (`/auth/logout`, then confirm with **Yes**), clear the client's saved login (MCP Inspector: the **Settings** button on the server card → **OAuth Settings** → **Clear stored OAuth state**), and connect again. Signing out of the salon before you connect avoids it.
 
 ### 3. Prompts to try (all four tools)
@@ -278,11 +289,11 @@ If the consent page shows **`server_error: Internal error`**, the browser still 
 
 **Book a visit** (`book_appointment` · `bookings:write`)
 
-> "Book Maple for a Puppy Intro Trim on 2026-11-18 at 10:30 with a note to go slow on her paws."
+> "Book Maple for a Puppy Intro Trim on [a future date in YYYY-MM-DD format] at 10:30 with a note to go slow on her paws."
 
 **Chain multiple tools** (`list_dogs` → `add_dog` → `book_appointment`)
 
-> "Check Anna's service menu, add my Golden Retriever Biscuit if he isn't registered yet, and book him a Bath & Brush on 2026-11-20 at 14:00."
+> "Check Anna's service menu, add my Golden Retriever Biscuit if he isn't registered yet, and book him a Bath & Brush on [another future date in YYYY-MM-DD format] at 14:00."
 
 ### 4. Verify in the salon UI + isolation bonus
 
@@ -309,7 +320,7 @@ const api = new ApiClient({
 });
 
 const { accessToken: google } = await api.getAccessTokenForConnection({
-  connection: "google-oauth2",
+  connection: GOOGLE_CONNECTION,
   accessToken: incomingMcpJwt, // the agent's bearer token
 });
 ```
