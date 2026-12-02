@@ -36,7 +36,7 @@ export function getAuth0(): Auth0Client {
         audience: `https://${process.env.AUTH0_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/me/`,
         scope: "openid profile email offline_access create:me:connected_accounts",
       },
-      async onCallback(error, ctx) {
+      async onCallback(error, ctx, session) {
         const baseUrl = ctx.appBaseUrl || process.env.APP_BASE_URL || "http://localhost:3000";
         if (error) {
           const retry = isUnmetAuthenticationRequirements(error)
@@ -46,7 +46,12 @@ export function getAuth0(): Auth0Client {
             ? NextResponse.redirect(retry)
             : new NextResponse(error.message, { status: 500 });
         }
-        return NextResponse.redirect(completedLoginUrl(ctx.returnTo, baseUrl));
+        return NextResponse.redirect(
+          completedLoginUrl(ctx.returnTo, baseUrl, {
+            sub: session?.user.sub,
+            secret: process.env.AUTH0_SECRET,
+          }),
+        );
       },
     });
   }
