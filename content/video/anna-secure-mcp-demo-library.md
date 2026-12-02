@@ -35,7 +35,10 @@ Verified against the `phase-3-mcp` branch README, `app/mcp/route.ts`, `lib/mcp-t
 - The Auth0 dashboard setup covers DCR and CIMD toggles, domain-level sign-in connections, the local or hosted MCP API Identifier, RFC 9068, RS256, `bookings:read`, `bookings:write`, Application Access Policy, default third-party permissions, and RBAC off.
 - The hosted app at `https://anna-dog-grooming-workshop.vercel.app/` responded with 200 on December 2, 2026. Its `/mcp` endpoint responded with 401 when unauthenticated.
 - QA's hosted MCP Inspector run proves the clean client path after correct authorization: Inspector listed four tools and booked Clover for a December 10 Bath & Brush. The new booking appeared in the signed-in web UI.
-- QA's hosted MCP Inspector run does not prove a successful Devin MCP interaction. The script requires fresh Devin footage before showing that success path.
+- QA's December 2 Devin run proves the hosted Devin path. After the hosted API's default third-party grant included `bookings:read` and `bookings:write`, the consent screen listed both booking permissions and all four tools succeeded in Devin.
+- The passing Devin run was a plain OAuth install. QA did not need to type booking scopes into Devin's server setup.
+- In the passing Devin run, `list_dogs` returned the four services, `add_dog` added the test dog Clover Devin QA, `book_appointment` booked a December 29 Puppy Intro Trim at 10:30, and `list_appointments` returned that booking. QA deleted the test dog and booking after the run.
+- The first Devin attempt failed with `Insufficient scope` because the hosted API's server-side default grant did not yet include the booking scopes. The fix belonged in Auth0, not in the Devin install form.
 - The Demo Library entry describes the Devin setup path as adding the hosted `/mcp` URL under **Customize → MCPs**, completing Auth0 consent, then asking Devin to list dogs and book a test visit.
 
 Friction evidence that stays out of the main narration:
@@ -43,7 +46,8 @@ Friction evidence that stays out of the main narration:
 - QA hit Auth0 consent `invalid_request` when the dynamically registered Inspector client lacked authorization for the hosted MCP resource.
 - QA hit `Service not found: http://localhost:3000/mcp` when the local Auth0 API Identifier did not exist.
 - QA hit consent trouble when the browser still had a salon sign-in and Inspector had cached OAuth state.
-- Earlier guide copy missed the exact Inspector manual-server path, the dedicated QA Google connection, and future-date requirements for booking prompts.
+- The first Devin connection listed only offline access and every tool call failed with `Insufficient scope` until the hosted API's server-side default grant included both booking scopes.
+- Earlier guide copy missed the exact Inspector manual-server path, the dedicated QA Google connection, future-date requirements for booking prompts, and the Devin scope-grant requirement.
 
 ## At a glance
 
@@ -55,7 +59,7 @@ Friction evidence that stays out of the main narration:
 | 0:30-0:45 | OAuth handshake | 401, resource metadata, Auth0 sign-in, consent screen | Voiceover |
 | 0:45-1:05 | MCP playground test | Inspector manual server setup, Streamable HTTP, four tools | Voiceover |
 | 1:05-1:20 | Agent booking | `list_dogs`, `book_appointment`, Clover's booking, salon UI refresh | Voiceover |
-| 1:20-1:36 | Devin harness | Hosted `/mcp` URL, Customize → MCPs, Devin prompt, salon UI result | Voiceover |
+| 1:20-1:36 | Devin harness | Hosted `/mcp` URL, Customize → MCPs, consent, four successful Devin tool calls | Voiceover |
 | 1:36-1:56 | Auth0 setup | Dashboard screenshots for toggles, connections, API, permissions, access policy | Voiceover |
 | 1:56-2:02 | Why it matters | One HeyGen talking-head beat, maximum 8 seconds | Michael avatar |
 | 2:02-2:06 | Close | Anna title card and Demo Library URL | Voiceover |
@@ -100,9 +104,9 @@ Start with a read. The agent lists the customer's dogs and the service menu. The
 
 ### 1:20-1:36 — Devin harness
 
-[This section needs fresh footage. Show the hosted app URL, the hosted `/mcp` URL, Devin's Customize → MCPs screen, the Auth0 consent step, a Devin prompt, and the salon UI result. Do not substitute Inspector footage and label it as Devin.]
+[Use QA's Devin recording. Show the hosted `/mcp` connection, the Auth0 consent screen with both booking permissions, and the four successful tool calls. Keep the setup cause clear: the booking scopes come from the Auth0 API's default third-party grant before the customer connects.]
 
-For a cloud agent, use the hosted MCP endpoint. In Devin, open Customize and add that URL under MCPs. Complete the same Auth0 sign-in and consent. Now Devin can list the customer's dogs or book a test visit through the same scoped tools. The salon UI is still the proof.
+For a cloud agent, use the hosted MCP endpoint. In Devin, open Customize and add that URL under MCPs. Complete the same Auth0 sign-in and consent. The booking permissions come from the Auth0 API setup, not from extra scopes typed into Devin. In the QA pass, Devin lists the service menu, adds a test dog named Clover Devin QA, books a Puppy Intro Trim, then lists the appointment.
 
 ### 1:36-1:56 — Auth0 setup
 
@@ -152,11 +156,11 @@ The server checks the write scope and uses the customer ID from the token. Refre
 
 ### Clip 3 — Test locally, then use Devin, 50 seconds
 
-[Open with a tight crop on MCP Inspector's manual server form. Cut to Streamable HTTP, the localhost endpoint, the connection switch, and the tool list. Then cut to the hosted `/mcp` URL, Devin's Customize → MCPs screen, a Devin prompt, and the salon UI result. Use close crops of the Auth0 dashboard setup cards for the final third.]
+[Open with a tight crop on MCP Inspector's manual server form. Cut to Streamable HTTP, the localhost endpoint, the connection switch, and the tool list. Then cut to QA's Devin recording: the hosted `/mcp` connection, the consent screen with both booking permissions, and the successful tool calls. Use close crops of the Auth0 dashboard setup cards for the final third.]
 
 The local test uses MCP Inspector. Add the server manually. Choose Streamable HTTP. Connect to the local MCP endpoint. Sign in through Auth0 and approve the booking permissions.
 
-For a cloud harness, use the hosted MCP endpoint. In Devin, open Customize and add that URL under MCPs. Complete consent there too. Then ask Devin to list dogs or book a test visit.
+For a cloud harness, use the hosted MCP endpoint. In Devin, open Customize and add that URL under MCPs. Complete consent there too. Do not type extra booking scopes into Devin. They belong in the Auth0 API's default third-party grant. Then ask Devin to list dogs or book a test visit.
 
 The setup behind it is explicit. Enable DCR and CIMD. Promote the sign-in connection. Create the MCP Ay-P-I. Add both booking permissions. Allow user-delegated access and pre-authorize those scopes.
 
@@ -165,8 +169,9 @@ That is the full path from app to agent.
 ## Production notes
 
 - Use QA's verified Anna B-roll for the salon web flow and the hosted MCP Inspector success path.
-- Capture fresh Devin footage before using the Devin success path. The current evidence proves MCP Inspector, not Devin.
-- The final video should show the clean path. Do not use failed `invalid_request`, `Service not found`, stale OAuth, or empty-consent frames except internally as friction evidence.
+- Use QA's Devin recording for the hosted Devin path. It proves all four tools after the server-side scope fix: https://app.devin.ai/sessions/5ed791b8d98540fab03aad5dfbce7857?testRecording=02678b51-5d03-4089-95c3-a5e5f9167fbd
+- Do not tell viewers to type booking scopes into Devin's install form. The passing path is a plain OAuth install. The scopes belong in the Auth0 API's default third-party permissions.
+- The final video should show the clean path. Do not use failed `invalid_request`, `Service not found`, `Insufficient scope`, stale OAuth, or empty-consent frames except internally as friction evidence.
 - The setup issues are friction-log material. Do not make them part of the getting-started narration.
 - Use the dashboard screenshots in `docs/screenshots/` when they match the current tenant UI. Capture fresh dashboard footage if the Auth0 UI or tenant labels changed.
 - Keep the exact Auth0 values on screen or in the guide. Do not read the full tenant domain, exact callback URL, or exact audience aloud unless the edit needs it.
