@@ -1,5 +1,11 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
+import { NextResponse } from "next/server";
 import { isAuth0Configured } from "@/lib/config";
+import {
+  completedLoginUrl,
+  isUnmetAuthenticationRequirements,
+  retryLoginUrl,
+} from "@/lib/auth0-callback-helpers.mjs";
 
 /**
  * Auth0 v4 client — constructed only after `.env.local` is filled in.
@@ -27,7 +33,20 @@ export function getAuth0(): Auth0Client {
       // Mounts /auth/connect for the Connected Accounts (Token Vault) flow.
       enableConnectAccountEndpoint: true,
       authorizationParameters: {
-        scope: "openid profile email offline_access",
+        audience: `https://${process.env.AUTH0_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/me/`,
+        scope: "openid profile email offline_access create:me:connected_accounts",
+      },
+      async onCallback(error, ctx) {
+        const baseUrl = ctx.appBaseUrl || process.env.APP_BASE_URL || "http://localhost:3000";
+        if (error) {
+          const retry = isUnmetAuthenticationRequirements(error)
+            ? retryLoginUrl(ctx.returnTo, baseUrl)
+            : null;
+          return retry
+            ? NextResponse.redirect(retry)
+            : new NextResponse(error.message, { status: 500 });
+        }
+        return NextResponse.redirect(completedLoginUrl(ctx.returnTo, baseUrl));
       },
     });
   }

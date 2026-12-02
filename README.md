@@ -23,6 +23,8 @@ If the in-app **Workshop Setup Needed** card is still up, work through it top to
 
 Screenshots below are from a real workshop tenant. In prose we write **`<YOUR_AUTH0_DOMAIN>`** (for example `your-tenant.us.auth0.com`). The images still show the demo tenant we used while recording — your slug will be different.
 
+Before signing in, activate **Auth0 My Account API** under **Applications → APIs** and grant `create:me:connected_accounts` under your salon application's **API Access → Auth0 My Account API → User-delegated Access**. The salon requests this permission at login, even if you skip Google Calendar reminders.
+
 ### Local Calendar environment
 
 If you're starting here and want Google Calendar reminders, first complete the [Phase 2 Google Cloud and Token Vault setup](https://github.com/mtliendo/anna-dog-grooming-workshop/tree/phase-2-calendar#google-cloud-console-self-paced). Then set these values in `.env.local` and restart `npm run dev`:
@@ -35,6 +37,8 @@ If you're starting here and want Google Calendar reminders, first complete the [
 In Auth0, go to **Authentication → Social → your dedicated Google connection → Settings → Permissions → Calendar**. Enable **Calendar.Events** only and leave **Calendar** unchecked. The connection's Google scopes apply even when signing in from Inspector; the salon's **Connect Google Calendar** flow already requests only the events scope for Calendar. If you haven't granted access yet, expect Google to ask **“View and edit events on all your calendars.”** Click **Allow** to continue. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar**, and retry.
 
 ![Google Calendar consent: “View and edit events on all your calendars” with the Allow button](docs/screenshots/google-calendar-events-consent.png)
+
+If an older salon session still cannot retrieve a connected-account access token, sign out and sign back in before retrying **Connect Google Calendar**.
 
 ---
 
@@ -186,7 +190,7 @@ Each MCP client that dynamically registers counts as **1 application** toward th
 
 Every query is `WHERE user_sub = ?` using the JWT `sub`. Book with an agent, click **Refresh** (or wait 8 seconds) on [http://localhost:3000](http://localhost:3000) — the appointment is already in the web UI.
 
-The **MCP Server Ready** panel on `/` shows the public resource URL, audience, and a copy-paste Cursor / Inspector snippet once `.env.local` is set.
+The **MCP Server Ready** panel on `/` shows the MCP endpoint, Auth0 audience, and both booking scopes once `.env.local` is set. Use the client snippets below to connect.
 
 ---
 
