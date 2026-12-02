@@ -218,7 +218,7 @@ npm run inspector   # = npx -y @modelcontextprotocol/inspector@2.16.0
 
 The workshop pins Inspector **2.16.0**, which needs **Node.js 24.22.1+** (or 22.23.4+ / 26.12.1+); unpinned `npx @modelcontextprotocol/inspector` pulls whatever is newest and crashes on older Node. `npm run inspector` checks your Node version first and tells you how to fix it.
 
-Before the first Inspector connection, sign out of the local salon in the browser Inspector will use. Click **Sign out** (or open `/auth/logout`) and confirm **Yes**. Keep the salon dev server running.
+Before the first Inspector connection, sign out of the local salon in the browser Inspector will use. Click **Sign out** (or open `/auth/logout`). If prompted, confirm **Yes**. Check that the salon shows **Sign in** before connecting. Keep the salon dev server running.
 
 In Inspector, choose **Add Servers → Add manually**, enter a server ID (e.g. `anna-local`), select **Streamable HTTP**, and enter `http://localhost:3000/mcp`. Click **Add**, then turn on the connection switch on the new server card. Inspector follows the 401 and resource metadata into Auth0.
 
@@ -281,7 +281,7 @@ The JWT `sub` is the row key. A different account means an empty book — that's
 
 If Auth0 instead says the client is **not authorized to access resource server**, confirm the local API's **Default Permissions for third-party applications** include both booking scopes. A per-client grant for the Inspector registration takes precedence over the default, so check that grant too if the registered client has one.
 
-If the consent page shows **`server_error: Internal error`**, confirm you're signed out of the salon (`/auth/logout`, then **Yes**). In Inspector, open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
+If the consent page shows **`server_error: Internal error`**, sign out of the salon if you're still signed in (`/auth/logout`). If prompted, confirm **Yes**. Check that the salon shows **Sign in** before connecting. In Inspector, open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
 
 ### 3. Prompts to try (all four tools)
 
