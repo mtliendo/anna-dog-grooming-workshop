@@ -187,6 +187,7 @@ On the application's **Settings** tab, use expiring, non-rotating refresh tokens
 ## Try it
 
 1. Sign in at [http://localhost:3000](http://localhost:3000).
+   If an older session still cannot retrieve a connected-account access token, sign out and sign back in before retrying.
 2. Click **Connect Google Calendar**. If you haven't granted access yet, expect Google to ask **“View and edit events on all your calendars.”** Click **Allow** to return to the salon. If Google also asks to **permanently delete** calendars, cancel, uncheck **Calendar** in Checkpoint 1, and try again.
 
    ![Google Calendar consent: “View and edit events on all your calendars” with the Allow button](docs/screenshots/google-calendar-events-consent.png)
@@ -206,7 +207,8 @@ If Google isn't connected yet, booking still succeeds. The reminder button expla
 export const auth0 = new Auth0Client({
   enableConnectAccountEndpoint: true, // mounts /auth/connect
   authorizationParameters: {
-    scope: "openid profile email offline_access",
+    audience: `https://${process.env.AUTH0_DOMAIN}/me/`,
+    scope: "openid profile email offline_access create:me:connected_accounts",
   },
 });
 ```
