@@ -32,6 +32,8 @@ If you're starting here and want Google Calendar reminders, first complete the [
 | `AUTH0_GOOGLE_CONNECTION` | The name of the Google social connection enabled for Connected Accounts and for your Regular Web Application. With the Anna QA application on `demo-showcase.us.auth0.com`, use `AUTH0_GOOGLE_CONNECTION=anna-workshop-qa-google`; leave the shared Google connection unchanged. If omitted, the app tries `google-oauth2`. |
 | `SALON_TIME_ZONE` | The salon's IANA time zone, e.g. `SALON_TIME_ZONE=America/Chicago`. If omitted, app reminders use the server's time zone. Compare the booking and the Google event in the same zone: a 9:00 booking should be 9:00 in the salon's zone. |
 
+In Auth0, go to **Authentication → Social → your dedicated Google connection → Settings → Permissions → Calendar**. Enable **Calendar.Events** only and leave **Calendar** unchecked. The connection's Google scopes apply even when signing in from Inspector; the salon's **Connect Google Calendar** flow already requests only the events scope for Calendar. Google may ask to **view and edit events on all your calendars**. If it also asks to **permanently delete** calendars, cancel, uncheck **Calendar**, and retry.
+
 ---
 
 ## What you're building
