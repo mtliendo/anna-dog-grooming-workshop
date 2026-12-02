@@ -239,7 +239,7 @@ Sign back in to the local salon as the same customer and click **Refresh** on th
 
 If consent shows `server_error: Internal error` or a stale session, sign out of the salon first (`/auth/logout`, then confirm **Yes**). In Inspector open the server card's **Settings → OAuth Settings → Clear stored OAuth state**, then reconnect.
 
-## 4. Connect the hosted MCP server to Devin
+## 4. Connect it to Devin
 
 Devin cannot reach your `localhost`. Use `https://anna-dog-grooming-workshop.vercel.app/mcp` or your own Vercel deployment. The hosted salon uses a different database; start by signing in to the hosted salon as a test customer and registering a dog there.
 
@@ -249,14 +249,17 @@ In Devin:
 2. For personal use, choose **+ → New MCP**. For organization use, select the organization and choose **Add custom MCP**.
 3. Choose **HTTP** transport for the Streamable HTTP endpoint.
 4. Enter `https://anna-dog-grooming-workshop.vercel.app/mcp`.
-5. Leave authentication **Automatic** if offered, or choose **OAuth**. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
-6. Save, then click **Connect** in **Customize → MCPs**. Sign in as the same hosted customer and approve the two booking permissions.
-7. Use **Test tools** to confirm Devin discovers all four tools. Run `list_dogs` to verify that you're connected as the right customer.
-8. In a Devin session, ask it to find your dog and book a grooming visit on an available future date. Ask it to list your appointments, then check the new booking in the **hosted** salon.
+5. Select **OAuth** and enter `bookings:read bookings:write` (separated by a space) in **OAuth scopes**. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
+6. Save, then click **Connect** on the server in **Customize → MCPs** in your browser. At Auth0 Universal Login, use the same account and sign-in method you used in the hosted salon. Approve **List dogs and appointments** and **Add a dog or book a visit**. Bookings belong to the signed-in customer; another account won't see yours.
+7. Use **Test tools** to confirm Devin discovers all four tools. Run `list_dogs` to verify that it returns your dog and the salon's service menu.
+8. Ask Devin: “List Anna's grooming services, then book my dog for a Bath & Brush at 10:30 on an available future date.” Check that the new appointment appears in the **hosted** salon dashboard under the same account.
 
+<!-- Screenshot: docs/screenshots/devin-mcp-oauth-scopes.png — hosted HTTP URL and both OAuth scopes in the custom server form. -->
+<!-- Screenshot: docs/screenshots/devin-mcp-auth0-consent.png — browser-side Auth0 consent showing both booking permissions. -->
 <!-- Screenshot: docs/screenshots/devin-mcp-connected.png — Customize → MCPs with hosted server connected and Test tools visible; redact OAuth credentials, headers, tokens, unrelated MCPs, and account identifiers. -->
+<!-- Screenshot: docs/screenshots/devin-mcp-booking.png — Devin's successful booking and the corresponding appointment in the hosted salon. -->
 
-The hosted endpoint's Auth0 resource metadata advertises the same two booking scopes. Do not alter the existing hosted API or Inspector client/grant while configuring Devin.
+**Hosted Auth0 setup:** The workshop deployment already has both booking scopes enabled for new third-party clients. If you deploy your own, go to **Applications → APIs → your hosted MCP API → Settings**. Set **Application Access Policy → User-delegated Access** to **All apps allowed**, leave **RBAC Settings → Enable RBAC** off, and set **Default Permissions for third-party applications → User-delegated Access** to **Authorized - Pick and choose permissions** with both `bookings:read` and `bookings:write` selected. This is the grant Auth0 calls **Default for third-party clients**. If it has no booking scopes, a newly registered client may see only **Allow offline access**, even when it requests the booking scopes. Inspector can then report **Additional permissions not granted**, and Devin tool calls can fail with **Insufficient scope**. Fix the default on the **hosted** API, not an existing Inspector client or grant.
 
 <details>
 <summary>Optional: deploy the workshop yourself</summary>
