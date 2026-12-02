@@ -178,11 +178,9 @@ On the same **Settings** tab, under **RBAC Settings**, leave **Enable RBAC** off
 
    ![Salon's API Access tab showing one delegated permission granted for Auth0 My Account API](docs/screenshots/auth0-my-account-api-access.png)
 
-5. **Applications → Applications → your salon app → Settings → Refresh Token**: use expiring, non-rotating refresh tokens. Enable **Multi-Resource Refresh Tokens** and include **Auth0 My Account API** with `create:me:connected_accounts` in its policy. Sign out and back in after saving.
+5. **Applications → Applications → your salon app → Settings → Refresh Token**: use expiring, non-rotating refresh tokens. Under **Multi-Resource Refresh Token**, click **Edit Configuration** and include **Auth0 My Account API** with `create:me:connected_accounts` in its policy.
 
    ![Refresh Token Rotation off with Multi-Resource Refresh Token configuration available](docs/screenshots/auth0-mrrt.png)
-
-   <!-- Screenshot: docs/screenshots/auth0-mrrt-policy.png — Multi-Resource Refresh Tokens enabled and My Account API in its policy. -->
 
 If the salon's Connect button returns 404 before consent, check that `AUTH0_GOOGLE_CONNECTION` names the connection enabled for both this app and Connected Accounts.
 
@@ -205,7 +203,7 @@ Each MCP client that dynamically registers counts as **1 application** toward th
 
 Every query is `WHERE user_sub = ?` using the JWT `sub`. Book with an agent, click **Refresh** (or wait 8 seconds) on [http://localhost:3000](http://localhost:3000) — the appointment is already in the web UI.
 
-The **MCP Server Ready** panel on `/` shows the public resource URL, audience, and a copy-paste Cursor / Inspector snippet once `.env.local` is set.
+The **MCP Server Ready** panel on `/` shows the MCP endpoint, Auth0 audience, and both booking scopes once `.env.local` is set. Use the endpoint in the Inspector steps below.
 
 ---
 
@@ -251,20 +249,20 @@ Devin cannot reach your `localhost`. Use `https://anna-dog-grooming-workshop.ver
 In Devin:
 
 1. Open **Customize → MCPs**.
-2. For personal use, choose **+ → New MCP**. For organization use, select the organization and choose **Add custom MCP**.
+2. For personal use, choose **+ → New MCP**. For organization use, select the organization and choose **Add custom MCP**. Give the server a name and slug (for example, `Anna's Dog Grooming` and `anna-dog-grooming`).
 3. Choose **HTTP** transport for the Streamable HTTP endpoint.
 4. Enter `https://anna-dog-grooming-workshop.vercel.app/mcp`.
-5. Select **OAuth** and enter `bookings:read bookings:write` (separated by a space) in **OAuth scopes**. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
+5. Select the plain **OAuth** installation and leave the **Scope** and **Resource** fields blank. Choose **Personal access** so each learner connects as their own customer. For **Organization access**, use a service account because the connection is shared.
 6. Save, then click **Connect** on the server in **Customize → MCPs** in your browser. At Auth0 Universal Login, use the same account and sign-in method you used in the hosted salon. Approve **List dogs and appointments** and **Add a dog or book a visit**. Bookings belong to the signed-in customer; another account won't see yours.
 7. Use **Test tools** to confirm Devin discovers all four tools. Run `list_dogs` to verify that it returns your dog and the salon's service menu.
 8. Ask Devin: “List Anna's grooming services, then book my dog for a Bath & Brush at 10:30 on an available future date.” Check that the new appointment appears in the **hosted** salon dashboard under the same account.
 
-<!-- Screenshot: docs/screenshots/devin-mcp-oauth-scopes.png — hosted HTTP URL and both OAuth scopes in the custom server form. -->
+<!-- Screenshot: docs/screenshots/devin-mcp-oauth-scopes.png — server name/slug, hosted HTTP URL, plain OAuth, Scope and Resource blank. -->
 <!-- Screenshot: docs/screenshots/devin-mcp-auth0-consent.png — browser-side Auth0 consent showing both booking permissions. -->
 <!-- Screenshot: docs/screenshots/devin-mcp-connected.png — Customize → MCPs with hosted server connected and Test tools visible; redact OAuth credentials, headers, tokens, unrelated MCPs, and account identifiers. -->
 <!-- Screenshot: docs/screenshots/devin-mcp-booking.png — Devin's successful booking and the corresponding appointment in the hosted salon. -->
 
-**Already connected before the hosted grant was fixed?** Devin can't add scopes to a server that's already connected. Remove the server from **Customize → MCPs**, add it again with `bookings:read bookings:write` in **OAuth scopes**, and click **Connect** to approve both booking permissions.
+**Already connected before the hosted grant was fixed?** Devin can't change a server's OAuth settings after connecting. Remove the server from **Customize → MCPs** and add it again using the plain OAuth steps above; click **Connect** to approve both booking permissions.
 
 **Hosted Auth0 setup:** The workshop deployment already has both booking scopes enabled for new third-party clients. If you deploy your own, go to **Applications → APIs → your hosted MCP API → Settings**. Set **Application Access Policy → User-delegated Access** to **All apps allowed**, leave **RBAC Settings → Enable RBAC** off, and set **Default Permissions for third-party applications → User-delegated Access** to **Authorized - Pick and choose permissions** with both `bookings:read` and `bookings:write` selected. This is the grant Auth0 calls **Default for third-party clients**. If it has no booking scopes, a newly registered client may see only **Allow offline access**, even when it requests the booking scopes. Inspector can then report **Additional permissions not granted**, and Devin tool calls can fail with **Insufficient scope**. Fix the default on the **hosted** API, not an existing Inspector client or grant.
 
