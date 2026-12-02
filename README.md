@@ -221,8 +221,8 @@ Connect to `http://localhost:3000/mcp` with transport **Streamable HTTP**. The i
 Optional, for connecting a cloud agent (for example Devin under **Customize → MCPs**) without a tunnel. The local workshop steps above don't change.
 
 1. Create a Vercel project from this repo on the `phase-3-mcp` branch, and a Neon Postgres database (Vercel can't keep `./data/anna-grooming.db`).
-2. In Auth0, create a Regular Web Application with callback `https://<your-app>.vercel.app/auth/callback`, and an API whose Identifier is `https://<your-app>.vercel.app/mcp`, set up like the local one (same scopes, default third-party permissions, RBAC off).
-3. Set the Vercel env vars: the usual Auth0 values, `APP_BASE_URL=https://<your-app>.vercel.app`, and `DATABASE_URL`. Leave `MCP_PUBLIC_URL` and `AUTH0_MCP_AUDIENCE` unset; they default to `APP_BASE_URL`.
+2. In Auth0, create a Regular Web Application with callback `https://<your-app>.vercel.app/auth/callback` (plus `https://<your-app>.vercel.app` for Allowed Logout URLs and Web Origins), enable the **Token Vault** grant, grant **Auth0 My Account API** (`create:me:connected_accounts`) under **User-delegated Access**, turn on expiring non-rotating refresh tokens with MRRT including **Auth0 My Account API**, and create an API whose Identifier is `https://<your-app>.vercel.app/mcp`, set up like the local one (same scopes, default third-party permissions, RBAC off).
+3. Set the Vercel env vars: the usual Auth0 values, `APP_BASE_URL=https://<your-app>.vercel.app`, `DATABASE_URL`, and optionally `AUTH0_GOOGLE_CONNECTION` (if your tenant uses a dedicated Google connection name) and `SALON_TIME_ZONE` (e.g. `America/Chicago`). Leave `MCP_PUBLIC_URL` and `AUTH0_MCP_AUDIENCE` unset; they default to `APP_BASE_URL`.
 4. Sign out of the hosted salon first, then add `https://<your-app>.vercel.app/mcp` to your agent and sign in when it asks (see the consent troubleshooting note under **Browser OAuth + consent**).
 
 ### Cloud agents (Grok Bot)
